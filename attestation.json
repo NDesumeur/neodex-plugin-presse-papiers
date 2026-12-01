@@ -1,9 +1,9 @@
 {
   "pluginId": "neodex.pressepapiers",
   "repo": "NDesumeur/neodex-plugin-presse-papiers",
-  "version": "1.1.0",
-  "sha256": "4904412da76649de0e988f31723d0829f06830850eccbc0db1cc2c4522b63653",
-  "approvedAt": "2026-11-24T15:56:20.501Z",
+  "version": "1.1.1",
+  "sha256": "898df4a2b12544397a2c7171d48c69558171a02e792801f14b1f9c278131d23f",
+  "approvedAt": "2026-12-01T01:53:04.642Z",
   "neobase": ">=4.0.0",
-  "signature": "hRnFPL1mncpOWijmqDldV0PJurPaxp02XAalzwRMf16vP7BJ0AETajuDI9v04fk3VoQE3A8wgFrNjmIhlfq0Cg=="
+  "signature": "QZRM/Up8Y9ffHCTpK/msR7nurEXjkMQY2OMxXyyLPfrtBnVs4zG1gLUmrh1WYUuINe+yQZZSyJpLr5WF1kKvBg=="
 }
