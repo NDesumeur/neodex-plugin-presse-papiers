@@ -8,7 +8,10 @@ const PRIVATE = ['ExcludeClipboardContentFromMonitorProcessing', 'CanIncludeInCl
   .map(f => 'electron application/osclipboard;format="' + f + '"');
 
 module.exports = api => {
-  const { clipboard } = api.electron;
+  const { clipboard, nativeImage, ClipboardItem } = api.electron;
+  // Electron 44 n'a plus readImage, writeImage ni availableFormats : les images passent par read / write, comme le presse-papiers du web
+  const readImg = async () => { const it = (await clipboard.read())[0]; if (!it?.types.includes('image/png')) return null; return nativeImage.createFromBuffer(Buffer.from(await (await it.getType('image/png')).arrayBuffer())); };
+  const writeImg = im => clipboard.write([new ClipboardItem({ 'image/png': new Blob([im.toPNG()], { type: 'image/png' }) })]);
   let h = api.readDoc('history'); if (!h || !Array.isArray(h.items)) h = { items: [], paused: false };
   const imgDir = path.join(api.dataDir || '.', 'images'), imgFile = id => path.join(imgDir, id + '.png');
   let last = null, lastImg = null, tick = 0;
@@ -23,7 +26,7 @@ module.exports = api => {
   }
   async function poll() {
     let t; try { t = await clipboard.readText(); } catch { return; }
-    if (last === null) { last = t; if (!t) try { const im = clipboard.readImage(); lastImg = im.isEmpty() ? '' : imgSig(im); } catch {} return; }  // ce qui était déjà copié au lancement n'est pas une nouvelle copie
+    if (last === null) { last = t; if (!t) try { const im = await readImg(); lastImg = im && !im.isEmpty() ? imgSig(im) : ''; } catch {} return; }  // ce qui était déjà copié au lancement n'est pas une nouvelle copie
     if (t !== last) { last = t; lastImg = null;
       if (h.paused || !t || !t.trim() || await isPrivate()) return;
       const text = t.slice(0, MAXLEN);
@@ -31,9 +34,9 @@ module.exports = api => {
     }
     // une image seule (sans texte : Word met aussi une image de son texte, elle ne compte pas)
     // shortcut: l'image est relue toutes les 2 s tant qu'elle reste copiée (Electron ne dit pas quand le presse-papiers change), à remplacer par l'événement de Windows si NeoDex le donne un jour
-    if (t || ++tick % 2 || !clipboard.availableFormats().some(f => /^image\//.test(f))) return;
-    let im; try { im = clipboard.readImage(); } catch { return; }
-    if (im.isEmpty()) return;
+    if (t || ++tick % 2) return;
+    let im; try { im = await readImg(); } catch { return; }
+    if (!im || im.isEmpty()) return;
     const sig = imgSig(im); if (sig === lastImg) return; lastImg = sig;
     if (h.paused || await isPrivate()) return;
     const png = im.toPNG(); if (png.length > IMGBYTES) return;
@@ -50,7 +53,7 @@ module.exports = api => {
       if (x.img ? ni > MAXIMG : nt > MAX) { h.items.splice(k, 1); dropFile(x); x.img ? ni-- : nt--; } }
   }
   async function put(it) {  // le remet dans le presse-papiers (le texte toujours sans mise en forme)
-    if (it.img) clipboard.writeImage(api.electron.nativeImage.createFromPath(imgFile(it.id))); else await clipboard.writeText(it.text);
+    if (it.img) await writeImg(nativeImage.createFromPath(imgFile(it.id))); else await clipboard.writeText(it.text);
     last = it.img ? '' : it.text; if (it.img) lastImg = it.sig;
     bump(h.items.indexOf(it), () => it);
   }

@@ -1,11 +1,12 @@
 // node test-main.js : vérifie le volet système avec un faux presse-papiers (texte et images)
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
-let clip = 'déjà là', img = null, priv = false, doc = null; const h = new Map();
-const fakeImg = (w, px) => ({ isEmpty: () => false, getSize: () => ({ width: w, height: 10 }), resize: () => fakeImg(8, px), toBitmap: () => Buffer.from([px]), toPNG: () => Buffer.from('png' + px), toDataURL: () => 'data:image/png;base64,' + px });
+let clip = 'déjà là', img = null, wrote = '', priv = false, doc = null; const h = new Map();
+const fakeImg = (w, px) => ({ px, isEmpty: () => false, getSize: () => ({ width: w, height: 10 }), resize: () => fakeImg(8, px), toBitmap: () => Buffer.from([px]), toPNG: () => Buffer.from('png' + px), toDataURL: () => 'data:image/png;base64,' + px });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pp-'));
 const api = { dataDir: dir, electron: { clipboard: { readText: async () => clip, writeText: async t => { clip = t; img = null; }, has: async () => priv,
-    availableFormats: () => img ? ['image/png'] : clip ? ['text/plain'] : [], readImage: () => img || { isEmpty: () => true }, writeImage: i => { img = i; clip = ''; } },
-    nativeImage: { createFromPath: p => Object.assign(fakeImg(500, 7), { from: p }) } },
+    read: async () => [img ? { types: ['image/png'], getType: async () => ({ arrayBuffer: async () => new Uint8Array([img.px]).buffer }) } : { types: ['text/plain'] }],
+    write: async () => { img = Object.assign(fakeImg(500, 7), { from: wrote }); clip = ''; } },
+    ClipboardItem: class {}, nativeImage: { createFromPath: p => { wrote = p; return fakeImg(500, 7); }, createFromBuffer: b => fakeImg(500, b[0]) } },
   readDoc: () => doc, writeDoc: (n, d) => { doc = JSON.parse(JSON.stringify(d)); }, emit: () => {}, ipcMain: { handle: (n, f) => h.set(n, (...a) => f({}, ...a)) } };
 const stop = require('./main.js')(api);
 const tick = async (t, n = 1) => { if (t !== undefined) { clip = t; img = null; } await new Promise(r => setTimeout(r, 1050 * n)); };

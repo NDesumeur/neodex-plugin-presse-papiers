@@ -1,7 +1,7 @@
 {
   "id": "neodex.pressepapiers",
   "name": "Presse-papiers",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "NDesumeur",
   "description": "L'historique de tout ce que tu copies dans Windows, textes et images, même NeoDex en arrière-plan. Ctrl+Alt+H ouvre une petite liste au-dessus de l'appli où tu es : tu tapes pour chercher, Entrée colle directement, toujours sans mise en forme. Recherche, éléments épinglés qui ne partent jamais, doublons remontés en tête, pause et effacement. Les 200 derniers textes et 40 dernières images sont gardés sur ton PC, et les mots de passe copiés depuis un gestionnaire ne sont jamais enregistrés.",
   "icon": "icon.png",
